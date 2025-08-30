@@ -1,4 +1,5 @@
 import 'dart:ffi';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import 'package:myapp/models/tasks.dart';
 import 'package:myapp/services/task_service.dart';
 import 'package:myapp/providers/task_provider.dart';
 
+/// Home page screen 
 class Home_Page extends StatefulWidget {
   const Home_Page({super.key});
 
@@ -15,11 +17,13 @@ class Home_Page extends StatefulWidget {
 }
 
 class _Home_PageState extends State<Home_Page> {
+
   final TextEditingController nameController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    // Load tasks 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<TaskProvider>(context, listen: false).loadTasks();
     });
@@ -33,7 +37,9 @@ class _Home_PageState extends State<Home_Page> {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
+            // RDP logo on the left
             Expanded(child: Image.asset('assets/rdplogo.png', height: 80)),
+            // App title text
             const Text(
               'Daily Planner',
               style: TextStyle(
@@ -51,26 +57,34 @@ class _Home_PageState extends State<Home_Page> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
+                  // Calendar view
                   TableCalendar(
-                    calendarFormat: CalendarFormat.month,
+                    calendarFormat: CalendarFormat.week,
                     focusedDay: DateTime.now(),
                     firstDay: DateTime(2025),
                     lastDay: DateTime(2026),
                   ),
+
+                  // Task list section
                   Consumer<TaskProvider>(
                     builder: (context, taskProvider, child) {
-                      return buildTaskItem(
-                        taskProvider.tasks,
-                        taskProvider.removeTask,
-                        taskProvider.updateTask,
+                      return Flexible(
+                        child: buildTaskItem(
+                          taskProvider.tasks,
+                          taskProvider.removeTask,
+                          taskProvider.updateTask,
+                        ),
                       );
                     },
                   ),
+
+                  // Add task section
                   Consumer<TaskProvider>(
                     builder: (context, taskProvider, child) {
                       return buildAddTaskSection(nameController, () async {
+                        // Add new task to Firestore
                         await taskProvider.addTask(nameController.text);
-                        nameController.clear();
+                        nameController.clear(); // Clear text field
                       });
                     },
                   ),
@@ -80,56 +94,59 @@ class _Home_PageState extends State<Home_Page> {
           ),
         ],
       ),
-      drawer: Drawer(),
+      drawer: Drawer(), // Side drawer 
     );
   }
 }
 
-//Build the section for adding tasks
+/// Build the section for adding tasks
 Widget buildAddTaskSection(nameController, addTask) {
   return Container(
-    decoration: BoxDecoration(color: Colors.white),
+    decoration: const BoxDecoration(color: Colors.white),
     child: Row(
       children: [
+        // Input field for task name
         Expanded(
-          child: Container(
-            child: TextField(
-              maxLength: 32,
-              controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Add Task',
-                border: OutlineInputBorder(),
-              ),
+          child: TextField(
+            maxLength: 32,
+            controller: nameController,
+            decoration: const InputDecoration(
+              labelText: 'Add Task',
+              border: OutlineInputBorder(),
             ),
           ),
         ),
-        ElevatedButton(onPressed: addTask, child: Text('Add Task')),
+        // Button to add task
+        ElevatedButton(
+          onPressed: addTask, // Adds new task when pressed
+          child: const Text('Add Task'),
+        ),
       ],
     ),
   );
 }
 
-//Widget that displays the task items on the UI
+/// Widget that displays task list
 Widget buildTaskItem(
   List<Task> tasks,
-  Function(int) removeTasks,
-  Function(int, bool) updateTask,
+  Function(int) removeTasks,    // Function to the  remove task
+  Function(int, bool) updateTask, // Function to update  the task status
 ) {
   return ListView.builder(
     shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
+    physics: const NeverScrollableScrollPhysics(), // Prevents nested scrolling
     itemCount: tasks.length,
     itemBuilder: (context, index) {
       final task = tasks[index];
       final isEven = index % 2 == 0;
 
       return Padding(
-        padding: EdgeInsets.all(1.0),
+        padding: const EdgeInsets.all(1.0),
         child: ListTile(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          tileColor: isEven ? Colors.blue : Colors.green,
+          tileColor: isEven ? Colors.blue : Colors.green, // Alternating colors
           leading: Icon(
             task.completed ? Icons.check_circle : Icons.circle_outlined,
           ),
@@ -143,13 +160,17 @@ Widget buildTaskItem(
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Checkbox task completion
               Checkbox(
                 value: task.completed,
-                onChanged: (value) => {updateTask(index, value!)},
+                onChanged: (value) {
+                  updateTask(index, value!); // Updates completion status
+                },
               ),
+              // Delete button
               IconButton(
-                icon: Icon(Icons.delete),
-                onPressed: () => removeTasks(index),
+                icon: const Icon(Icons.delete),
+                onPressed: () => removeTasks(index), // Removes task
               ),
             ],
           ),
